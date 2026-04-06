@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebGIS Midterm - Hanoi Assets</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body { margin: 0; padding: 0; font-family: "Times New Roman", Times, serif; }
+        #map { width: 100%; height: 600px; background: #fff; } 
+        .map-title { text-align: center; padding: 15px; background: #fff; }
+        .map-title h2 { margin: 0; font-size: 20px; font-weight: bold; }
+        .map-title h3 { margin: 5px 0 0 0; font-size: 18px; font-weight: bold; }
+        .info { padding: 10px 15px; background: white; box-shadow: 0 0 15px rgba(0,0,0,0.2); border-radius: 5px; line-height: 24px; }
+        .legend i { width: 20px; height: 20px; display: inline-block; vertical-align: middle; margin-right: 12px; opacity: 0.8; border: 1px solid #666; }
+        .legend span { display: inline-block; vertical-align: middle; font-size: 14px; font-weight: bold; }
+        .district-label { background: transparent !important; border: none !important; box-shadow: none !important; font-weight: 900 !important; color: #000; font-size: 11px; text-shadow: 1px 1px 2px white; }
+    </style>
+</head>
+<body>
+
+    <div class="map-title">
+        <h2>Distribution of Average Fixed Assets in 2022 by Districts of Hanoi</h2>
+        <h3>2206060049 - Lê Minh Trang</h3>
+    </div>
+    
+    <div id="map"></div>
+
+    <script src="hanoi.js"></script>
+
+    <script>
+        var map = L.map('map').setView([21.02, 105.83], 10);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(map);
+
+        // Hàm màu khớp 100% với Legend bạn gửi
+        function getColor(d) {
+            var val = parseFloat(d);
+            return val > 2787 ? '#ff2626' : 
+                   val > 1761 ? '#ff7373' : 
+                   val > 1157 ? '#ff9b9b' : 
+                   val > 534  ? '#ffd1d1' : 
+                                '#ffffff';  
+        }
+
+        if (typeof madata !== 'undefined') {
+            L.geoJson(madata, {
+                style: function(feature) {
+                    // ĐOẠN QUAN TRỌNG: Tự tìm giá trị số trong mọi cột có thể có
+                    var props = feature.properties;
+                    var value = props.fixed_assets || props.assets || props.Value || props.data || 0;
+                    
+                    // Thử tìm bất kỳ cột nào có giá trị là số nếu các cột trên không có
+                    if (value === 0) {
+                        for (var key in props) {
+                            if (typeof props[key] === 'number') {
+                                value = props[key];
+                                break;
+                            }
+                        }
+                    }
+
+                    return {
+                        fillColor: getColor(value), 
+                        weight: 1,
+                        opacity: 1,
+                        color: '#333', 
+                        fillOpacity: 0.8
+                    };
+                },
+                onEachFeature: function (feature, layer) {
+                    layer.bindTooltip(feature.properties.NAME_2 || "District", {
+                        permanent: true, direction: "center", className: "district-label"
+                    });
+                }
+            }).addTo(map);
+        }
+
+        var legend = L.control({position: 'topright'});
+        legend.onAdd = function (map) {
+            var div = L.DomUtil.create('div', 'info legend');
+            div.innerHTML += '<b>Average fixed assets<br>(Million dongs)</b><br><br>';
+            var levels = [
+                {c: '#ffffff', t: '134 - 534'}, {c: '#ffd1d1', t: '534 - 1157'},
+                {c: '#ff9b9b', t: '1157 - 1761'}, {c: '#ff7373', t: '1761 - 2787'},
+                {c: '#ff2626', t: '2787 - 3539'}
+            ];
+            for (var i = 0; i < levels.length; i++) {
+                div.innerHTML += '<i style="background:' + levels[i].c + '"></i> <span>' + levels[i].t + '</span><br>';
+            }
+            return div;
+        };
+        legend.addTo(map);
+    </script>
+</body>
+</html>
